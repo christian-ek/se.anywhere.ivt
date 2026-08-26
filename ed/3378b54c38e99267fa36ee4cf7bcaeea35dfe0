@@ -1,0 +1,19 @@
+lib/bosch-xmpp
+  s_7c3aa22bac5429::t_d92b71d4421c87 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "ed3378b54c38e99267fa36ee4cf7bcaeea35dfe0",
+  "prompts": {},
+  "sessions": {
+    "s_7c3aa22bac5429": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a0dc9df-61b3-45f7-a727-45dd94191d20",
+        "model": "claude-fable-5"
+      },
+      "human_author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
