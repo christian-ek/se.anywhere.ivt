@@ -1,0 +1,25 @@
+.homeycompose/flow/actions/set_hotwater_mode.json
+  s_d486b05230f48a::t_c90afe373de16f 1-37
+drivers/heat-pump/driver.js
+  s_d486b05230f48a::t_700e75048ff86f 8-22
+.homeycompose/flow/actions/extra_hot_water.json
+  s_d486b05230f48a::t_c90afe373de16f 1-35
+app.json
+  s_d486b05230f48a::t_81cfbe338d5c4d 121-162,175-177,215-216,508-521
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "cff445f7c05422d8711ee43f5c453789e49a1db6",
+  "prompts": {},
+  "sessions": {
+    "s_d486b05230f48a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "498522d4-0a76-4d71-b543-c7c106cc534a",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
