@@ -1,0 +1,14 @@
+lib/bosch-xmpp
+  h_86bcd1ca8b2945 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "c20bc7069bade5036ecd49543b3c173500229910",
+  "prompts": {},
+  "humans": {
+    "h_86bcd1ca8b2945": {
+      "author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
