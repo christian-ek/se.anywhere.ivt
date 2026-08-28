@@ -1,0 +1,19 @@
+drivers/heat-pump/pair/pair.html
+  s_d486b05230f48a::t_bad7fac03f4251 23,26-27,34-35,69,71-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "5fdd21eeffef613ae2b154e905f8ad1e4866b966",
+  "prompts": {},
+  "sessions": {
+    "s_d486b05230f48a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "498522d4-0a76-4d71-b543-c7c106cc534a",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
