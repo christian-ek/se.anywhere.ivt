@@ -18,6 +18,8 @@ const LAST_HOUR_SOURCES = {
 };
 // The gateway fills in an hour's recording slot shortly after the hour ends.
 const ENERGY_SETTLE_MINUTES = 5;
+// Below this much consumption so far today, COP is mostly noise.
+const COP_MIN_CONSUMED_KWH = 0.1;
 
 // A recording slot holds the sum (y) and count (c) of samples for one hour.
 const slotKwh = (slot) => (slot && slot.c > 0 ? slot.y / slot.c : null);
@@ -33,6 +35,10 @@ class HeatPumpDevice extends Device {
     this.polling = false;
     this.reconnecting = false;
     this.energyHourKey = null;
+    this.deleted = false;
+    // Bumped whenever the session is replaced, so a connect that finishes
+    // after a newer one (or after deletion) can tell it is stale.
+    this.generation = 0;
 
     // Add capabilities introduced after initial pairing
     for (const cap of ['compressor_active', 'pump_modulation', 'measure_temperature.water_setpoint', 'meter_power', 'cop']) {
@@ -66,26 +72,53 @@ class HeatPumpDevice extends Device {
   }
 
   async connect() {
+    const generation = ++this.generation;
+    let client;
     try {
-      this.client = await this.getClient(this.getSettings());
-      await this.setAvailable();
-      return true;
+      client = await this.getClient(this.getSettings());
     } catch (err) {
+      if (generation !== this.generation) return false;
       this.client = null;
       this.error(`Unable to connect to heat pump: ${err.message}`);
       await this.setUnavailable(err.message).catch(this.error);
       return false;
     }
+    if (generation !== this.generation || this.deleted) {
+      client.end();
+      return false;
+    }
+    this.client = client;
+    await this.setAvailable().catch(this.error);
+    return true;
+  }
+
+  // Ends the current session so the next poll logs in again.
+  dropClient() {
+    this.generation++;
+    if (this.client) this.client.end();
+    this.client = null;
   }
 
   // A full poll can outlast the interval when the gateway is slow, so skip
   // ticks instead of letting requests pile up in the client's serial queue.
   async poll() {
-    if (this.polling || this.isWriting || this.reconnecting) return;
+    if (this.deleted || this.polling || this.isWriting || this.reconnecting) return;
     this.polling = true;
     try {
       if (!this.client && !(await this.connect())) return;
-      await this.getDeviceData();
+      const { generation } = this;
+      const { attempted, succeeded } = await this.getDeviceData();
+      // Skip if the session was replaced meanwhile (e.g. new credentials).
+      if (generation !== this.generation) return;
+      if (attempted > 0 && succeeded === 0 && !this.isWriting) {
+        // The gateway can stay logged in but stop answering. Without this the
+        // device would look healthy while every value is frozen.
+        this.error('No replies from the heat pump, reconnecting on the next poll');
+        this.dropClient();
+        await this.setUnavailable('The heat pump is not responding').catch(this.error);
+      } else if (succeeded > 0) {
+        await this.setAvailable().catch(this.error);
+      }
     } catch (err) {
       this.error('Poll failed:', err);
     } finally {
@@ -158,11 +191,20 @@ class HeatPumpDevice extends Device {
 
   // --- DATA FETCHING ---
 
+  // Returns how many reads were attempted and how many got a reply.
   async getDeviceData() {
+    const stats = { attempted: 0, succeeded: 0 };
+    const get = async (endpoint) => {
+      stats.attempted++;
+      const res = await this.client.get(endpoint);
+      stats.succeeded++;
+      return res;
+    };
+
     for (const { name, endpoint } of Object.values(Capabilities)) {
-      if (this.isWriting) return;
+      if (this.isWriting) return stats;
       try {
-        const res = await this.client.get(endpoint);
+        const res = await get(endpoint);
         let result = res.value;
         // Ensure Number type for temperatures to support Thermostat Dial
         if (typeof result === 'string' && result !== '' && !Number.isNaN(Number(result))) {
@@ -174,9 +216,9 @@ class HeatPumpDevice extends Device {
       }
     }
 
-    if (this.isWriting) return;
+    if (this.isWriting) return stats;
     try {
-      const res = await this.client.get('/dhwCircuits/dhw1/operationMode');
+      const res = await get('/dhwCircuits/dhw1/operationMode');
       if (typeof res?.value === 'string') {
         await this.updateValue('ivt_hotwater_mode', res.value.toLowerCase());
       }
@@ -184,9 +226,9 @@ class HeatPumpDevice extends Device {
       this.log('Failed to fetch ivt_hotwater_mode:', err.message);
     }
 
-    if (this.isWriting) return;
+    if (this.isWriting) return stats;
     try {
-      const res = await this.client.get('/heatingCircuits/hc1/temperatureRoomSetpoint');
+      const res = await get('/heatingCircuits/hc1/temperatureRoomSetpoint');
       if (res?.value) {
         await this.updateValue('target_temperature', parseFloat(res.value));
       }
@@ -194,9 +236,9 @@ class HeatPumpDevice extends Device {
       this.log('Failed to fetch target_temperature:', err.message);
     }
 
-    if (this.isWriting) return;
+    if (this.isWriting) return stats;
     try {
-      const res = await this.client.get('/heatSources/flameStatus');
+      const res = await get('/heatSources/flameStatus');
       if (res?.value !== undefined) {
         await this.updateValue('compressor_active', res.value === 'on');
       }
@@ -204,8 +246,9 @@ class HeatPumpDevice extends Device {
       this.log('Failed to fetch compressor_active:', err.message);
     }
 
-    if (this.isWriting) return;
+    if (this.isWriting) return stats;
     await this.updateEnergyIfDue();
+    return stats;
   }
 
   // Recordings only change once an hour, so read them once per hour.
@@ -213,7 +256,10 @@ class HeatPumpDevice extends Device {
     const now = this.localTime(new Date());
     const hourKey = `${now.date} ${now.hour}`;
     if (hourKey === this.energyHourKey) return;
-    if (this.energyHourKey && now.minute < ENERGY_SETTLE_MINUTES) return;
+    // With a poll interval close to an hour, every poll could land inside the
+    // settle window, so only wait for the slot to settle on shorter intervals.
+    const settle = Number(this.getSetting('interval')) < 50 * 60;
+    if (this.energyHourKey && settle && now.minute < ENERGY_SETTLE_MINUTES) return;
     if (await this.updateEnergy(now)) this.energyHourKey = hourKey;
   }
 
@@ -241,16 +287,22 @@ class HeatPumpDevice extends Device {
     try {
       const consumedToday = sumKwh((await readRecording('consumedEnergy', now.date)).slice(0, now.hour));
       await this.updateCumulativeEnergy(now.date, consumedToday, readRecording);
-
-      const producedToday = sumKwh((await readRecording('outputProduced', now.date)).slice(0, now.hour));
-      if (consumedToday > 0) {
-        await this.updateValue('cop', round2(producedToday / consumedToday));
-      }
-      return true;
     } catch (err) {
       this.log('Failed to update energy totals:', err.message);
       return false;
     }
+
+    // Kept apart from the totals: a gateway without `outputProduced` must not
+    // make every poll re-read the recordings.
+    try {
+      const consumedToday = sumKwh((await readRecording('consumedEnergy', now.date)).slice(0, now.hour));
+      const producedToday = sumKwh((await readRecording('outputProduced', now.date)).slice(0, now.hour));
+      const cop = consumedToday >= COP_MIN_CONSUMED_KWH ? round2(producedToday / consumedToday) : null;
+      await this.updateValue('cop', cop);
+    } catch (err) {
+      this.log('Failed to fetch cop:', err.message);
+    }
+    return true;
   }
 
   // meter_power must only grow, so completed days are folded into a stored base.
@@ -312,11 +364,16 @@ class HeatPumpDevice extends Device {
       // The gateway allows one session per serial, so close the old one first.
       // On failure the settings are rejected and polling reconnects with the old ones.
       this.reconnecting = true;
+      this.dropClient();
+      const { generation } = this;
       try {
-        if (this.client) this.client.end();
-        this.client = null;
-        this.client = await this.getClient(newSettings);
-        await this.setAvailable();
+        const client = await this.getClient(newSettings);
+        if (generation !== this.generation || this.deleted) {
+          client.end();
+        } else {
+          this.client = client;
+          await this.setAvailable();
+        }
       } catch (err) {
         throw new Error(`Could not connect with the new settings: ${err.message}`);
       } finally {
@@ -338,10 +395,18 @@ class HeatPumpDevice extends Device {
     return client;
   }
 
+  async onUninit() {
+    this.shutdown();
+  }
+
   async onDeleted() {
+    this.shutdown();
+  }
+
+  shutdown() {
+    this.deleted = true;
     this.homey.clearInterval(this.interval);
-    if (this.client) this.client.end();
-    this.client = null;
+    this.dropClient();
   }
 
 }

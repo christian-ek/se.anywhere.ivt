@@ -27,7 +27,7 @@ docs/
 
 ## Communication Protocol
 
-The IVT gateway (iCom NSC) speaks HTTP-over-XMPP. The `bosch-xmpp` submodule handles the XMPP transport; `lib/gateway-client.js` replaces its `get`/`put` because the library hands a late reply to the *next* request. GET replies are only accepted when their `id` equals the requested endpoint (including any `?interval=` query). Messages look like raw HTTP requests/responses tunnelled through XMPP stanzas.
+The IVT gateway (iCom NSC) speaks HTTP-over-XMPP. The `bosch-xmpp` submodule handles the XMPP transport; `lib/gateway-client.js` replaces its `get`/`put` because the library hands a late reply to the *next* request. A 200 GET reply is only accepted when its `id` path (and `interval`, for recordings) matches the requested endpoint. Replies that carry no `id` (non-200 status, XMPP errors, bodies that fail to decrypt) cannot be attributed and go to the request in flight. Messages look like raw HTTP requests/responses tunnelled through XMPP stanzas.
 
 - **GET** `client.get(endpoint)` → returns parsed JSON body
 - **PUT** `client.put(endpoint, { value: ... })` → `{ status: 'ok' }` on 2xx; 403 means the endpoint is locked for remote writes (seen on `temperatureLevels/eco`)
