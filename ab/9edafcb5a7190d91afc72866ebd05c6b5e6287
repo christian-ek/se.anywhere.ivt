@@ -1,0 +1,27 @@
+CLAUDE.md
+  s_005bf12eadee51::t_9451a7c5ed3b0a 24,45
+drivers/heat-pump/device.ts
+  s_005bf12eadee51::t_7e0cfc7073f52f 14,71-73,85-86,141,156-163,193-194,210-213,222-223,226-227
+lib/reconnect.ts
+  s_005bf12eadee51::t_99e90070bc830b 1-13
+test/device.test.ts
+  s_005bf12eadee51::t_3a3b621a1ca844 53-66,195-248
+test/reconnect.test.ts
+  s_005bf12eadee51::t_57c427471cc183 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ab9edafcb5a7190d91afc72866ebd05c6b5e6287",
+  "prompts": {},
+  "sessions": {
+    "s_005bf12eadee51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f182c64-abd7-436e-9164-2d6f927ee16b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
