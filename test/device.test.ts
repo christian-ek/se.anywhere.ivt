@@ -50,6 +50,20 @@ class FakeDevice {
   getSetting(key: string) {
     return this.settings[key];
   }
+
+  getSettings() {
+    return this.settings;
+  }
+
+  available: unknown = true;
+
+  async setAvailable() {
+    this.available = true;
+  }
+
+  async setUnavailable(message: string) {
+    this.available = message;
+  }
 }
 
 const resolve = (Module as any)._resolveFilename;
@@ -176,5 +190,59 @@ describe('cumulative energy', () => {
     device.store = { energy: { base: 10, lastDate: '2026-12-06' } };
     await device.updateCumulativeEnergy('2026-12-06', 2, reader({}));
     assert.equal(device.caps.meter_power, 50);
+  });
+});
+
+describe('reconnect backoff', () => {
+  const silentClient = () => ({
+    get: async () => {
+      throw new Error('REQUEST_TIMEOUT');
+    },
+    end() {},
+  });
+
+  beforeEach(() => {
+    Object.assign(device, {
+      pendingWrites: 0,
+      polling: false,
+      reconnecting: false,
+      deleted: false,
+      generation: 0,
+      energyHourKey: null,
+      connectFailures: 0,
+      nextConnectAt: 0,
+    });
+    device.settings = {
+      interval: 60, serial: '1', key: '2', password: '3',
+    };
+  });
+
+  it('drops a silent session and waits before logging in again', async () => {
+    let logins = 0;
+    device.client = silentClient();
+    device.createClient = async () => {
+      logins++; return silentClient();
+    };
+
+    await device.poll();
+    assert.equal(device.client, null);
+    assert.equal(device.available, 'errors.not_responding');
+    assert.ok(device.nextConnectAt > Date.now() + 4 * 60 * 1000);
+
+    await device.poll();
+    assert.equal(logins, 0, 'no new login inside the backoff window');
+
+    device.nextConnectAt = 0;
+    await device.poll();
+    assert.equal(logins, 1);
+    assert.equal(device.connectFailures, 2);
+  });
+
+  it('resets the backoff once the gateway answers', async () => {
+    device.connectFailures = 3;
+    device.client = { get: async () => ({ value: '20' }), end() {} };
+    await device.poll();
+    assert.equal(device.connectFailures, 0);
+    assert.equal(device.available, true);
   });
 });

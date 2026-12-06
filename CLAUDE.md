@@ -21,6 +21,7 @@ lib/
   values.ts                     # Pure: numeric parsing, sensor fault markers (-3276.8 / 3276.7)
   alarm.ts                      # Pure: healthStatus → alarm, notification → flow tokens
   credentials.ts                # Pure: normalising input, classifying login errors
+  reconnect.ts                  # Pure: reconnect backoff
   errorcodes.ts                 # IVT error code → title/description lookup table
 test/                           # node:test unit tests for the pure lib modules
 .homeycompose/
@@ -41,6 +42,7 @@ The IVT gateway (iCom NSC) speaks HTTP-over-XMPP. The `bosch-xmpp` submodule han
 - **GET** `client.get(endpoint)` → returns parsed JSON body
 - **PUT** `client.put(endpoint, { value: ... })` → `{ status: 'ok' }` on 2xx; 403 means the endpoint is locked for remote writes (seen on `temperatureLevels/eco`)
 - Each request gets 2 attempts with a 10 s timeout; requests are serialized
+- When a whole poll gets no replies (or login fails) the session is dropped and the next login backs off: 5, 10, 20, 40, then 60 min (`lib/reconnect.ts`). Repeated logins don't revive a hung gateway and may keep it from recovering
 - The gateway silently clamps out-of-range writes to the endpoint's min/max, so validate before writing
 - Only one XMPP session per serial works; a second session steals the replies and can hang the gateway until the heat pump is power cycled. Never run a test script against a gateway while Homey is connected to it. If the gateway stops answering entirely (login works, no replies), rebooting the heat pump fixes it
 - All communication is authenticated via serial number + access key + password (SCRAM-SHA-1 SASL)

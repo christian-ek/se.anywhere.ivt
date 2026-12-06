@@ -11,6 +11,7 @@ import {
 import {
   connectAndVerify, createGatewayClient, type GatewayClient, GatewayHttpError, type GatewayValue,
 } from '../../lib/gateway-client';
+import { reconnectDelayMs } from '../../lib/reconnect';
 import { isSensorFault, parseValue } from '../../lib/values';
 
 // Eco is left out: the gateway answers 403 to remote writes of its level.
@@ -67,6 +68,9 @@ class HeatPumpDevice extends Homey.Device {
   declare private pollTimer: NodeJS.Timeout | undefined;
   declare private roomSensorFaults: number;
   declare private foldFailures: Map<string, number>;
+  /** Failed connects / silent sessions in a row, for reconnect backoff. */
+  declare private connectFailures: number;
+  declare private nextConnectAt: number;
 
   override async onInit() {
     this.client = null;
@@ -78,6 +82,8 @@ class HeatPumpDevice extends Homey.Device {
     this.energyHourKey = null;
     this.roomSensorFaults = 0;
     this.foldFailures = new Map();
+    this.connectFailures = 0;
+    this.nextConnectAt = 0;
 
     for (const capability of MIGRATED_CAPABILITIES) {
       if (!this.hasCapability(capability)) {
@@ -132,6 +138,7 @@ class HeatPumpDevice extends Homey.Device {
     } catch (err) {
       if (generation !== this.generation) return false;
       this.client = null;
+      this.scheduleReconnect();
       this.error('Unable to connect to heat pump:', (err as Error).message);
       await this.setUnavailable(this.homey.__(`errors.${loginErrorKey(err)}`)).catch(this.error);
       return false;
@@ -144,6 +151,14 @@ class HeatPumpDevice extends Homey.Device {
     this.log('Connected to heat pump');
     await this.setAvailable().catch(this.error);
     return true;
+  }
+
+  /** Counts a failed attempt and returns how long until the next login. */
+  scheduleReconnect(): number {
+    this.connectFailures++;
+    const delay = reconnectDelayMs(this.connectFailures);
+    this.nextConnectAt = Date.now() + delay;
+    return delay;
   }
 
   /** Ends the current session so the next poll logs in again. */
@@ -175,6 +190,8 @@ class HeatPumpDevice extends Homey.Device {
         return;
       }
       this.client = client;
+      this.connectFailures = 0;
+      this.nextConnectAt = 0;
       await this.setAvailable().catch(this.error);
     } catch (err) {
       this.error('Login with new credentials failed:', (err as Error).message);
@@ -190,7 +207,10 @@ class HeatPumpDevice extends Homey.Device {
     if (this.deleted || this.polling || this.isWriting || this.reconnecting) return;
     this.polling = true;
     try {
-      if (!this.client && !(await this.connect())) return;
+      if (!this.client) {
+        if (Date.now() < this.nextConnectAt) return;
+        if (!(await this.connect())) return;
+      }
       const { generation } = this;
       const { attempted, succeeded } = await this.readAll();
       // Skip if the session was replaced meanwhile (e.g. new credentials).
@@ -198,10 +218,13 @@ class HeatPumpDevice extends Homey.Device {
       if (attempted > 0 && succeeded === 0 && !this.isWriting) {
         // The gateway can stay logged in but stop answering. Without this the
         // device would look healthy while every value is frozen.
-        this.error('No replies from the heat pump, reconnecting on the next poll');
         this.dropClient();
+        const delay = this.scheduleReconnect();
+        this.error(`No replies from the heat pump, logging in again in ${Math.round(delay / 60000)} min`);
         await this.setUnavailable(this.homey.__('errors.not_responding')).catch(this.error);
       } else if (succeeded > 0) {
+        this.connectFailures = 0;
+        this.nextConnectAt = 0;
         await this.setAvailable().catch(this.error);
       }
     } catch (err) {
