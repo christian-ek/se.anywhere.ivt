@@ -31,6 +31,20 @@ const MIGRATED_CAPABILITIES = [
 
 const ROOM_TEMPERATURE = 'measure_temperature';
 
+/** Consecutive sensor-fault readings before the room temperature is removed. */
+const ROOM_SENSOR_FAULTS_BEFORE_REMOVAL = 3;
+
+/** Failed reads of one past day's recording before that day is skipped. */
+const FOLD_ATTEMPTS_PER_DAY = 3;
+
+/** Cumulative meter state, stored under one key so it is updated atomically. */
+interface EnergyState {
+  /** kWh of all folded (completed) days. */
+  base: number;
+  /** First day not yet folded into `base` (YYYY-MM-DD). */
+  lastDate: string;
+}
+
 interface PollStats {
   attempted: number;
   succeeded: number;
@@ -51,6 +65,8 @@ class HeatPumpDevice extends Homey.Device {
   declare private generation: number;
   declare private energyHourKey: string | null;
   declare private pollTimer: NodeJS.Timeout | undefined;
+  declare private roomSensorFaults: number;
+  declare private foldFailures: Map<string, number>;
 
   override async onInit() {
     this.client = null;
@@ -60,6 +76,8 @@ class HeatPumpDevice extends Homey.Device {
     this.deleted = false;
     this.generation = 0;
     this.energyHourKey = null;
+    this.roomSensorFaults = 0;
+    this.foldFailures = new Map();
 
     for (const capability of MIGRATED_CAPABILITIES) {
       if (!this.hasCapability(capability)) {
@@ -284,17 +302,24 @@ class HeatPumpDevice extends Homey.Device {
 
   /**
    * Units without a room sensor report -3276.8, which would otherwise show up
-   * as the device's main value. Drop the capability on such units, and add it
-   * back if a sensor is connected later.
+   * as the device's main value. Drop the capability once that has been seen
+   * on several polls in a row, and add it back if a sensor appears later.
    */
   async updateRoomTemperature(raw: unknown) {
     if (isSensorFault(raw)) {
-      if (this.hasCapability(ROOM_TEMPERATURE)) {
+      // Removing a capability drops its history and the flows that use it, so
+      // only do it once the sensor is consistently absent, not on a glitch.
+      this.roomSensorFaults++;
+      if (!this.hasCapability(ROOM_TEMPERATURE)) return;
+      if (this.roomSensorFaults >= ROOM_SENSOR_FAULTS_BEFORE_REMOVAL) {
         this.log('No room sensor connected, removing room temperature');
         await this.removeCapability(ROOM_TEMPERATURE);
+      } else {
+        await this.updateValue(ROOM_TEMPERATURE, null);
       }
       return;
     }
+    this.roomSensorFaults = 0;
     const value = parseValue(raw);
     if (typeof value !== 'number') return;
     if (!this.hasCapability(ROOM_TEMPERATURE)) {
@@ -315,24 +340,37 @@ class HeatPumpDevice extends Homey.Device {
 
     if (!alarm) {
       await this.updateValue('alarm_status', false);
-      await this.unsetStoreValue('alarm_codes').catch(this.error);
+      if (this.getStoreValue('alarm_codes') !== null && this.getStoreValue('alarm_codes') !== undefined) {
+        await this.unsetStoreValue('alarm_codes').catch(this.error);
+      }
       if (wasAlarm) {
         await this.homey.flow.getDeviceTriggerCard('alarm_status_ok').trigger(this).catch(this.error);
       }
       return;
     }
 
-    let tokens = { code: '', description: String(healthStatus) };
+    let tokens: { code: string; description: string } | null = null;
     try {
       tokens = alarmTokens((await this.client?.get('/notifications'))?.values);
     } catch (err) {
       this.log('Failed to fetch notifications:', (err as Error).message);
     }
     await this.updateValue('alarm_status', true);
-    if (!wasAlarm || tokens.code !== this.getStoreValue('alarm_codes')) {
-      await this.setStoreValue('alarm_codes', tokens.code).catch(this.error);
-      await this.homey.flow.getDeviceTriggerCard('alarm_status_error').trigger(this, tokens).catch(this.error);
+
+    const storedCodes: unknown = this.getStoreValue('alarm_codes');
+    if (wasAlarm) {
+      // Without a successful read there is nothing new to report.
+      if (!tokens) return;
+      if (typeof storedCodes !== 'string') {
+        // First poll after an upgrade during an active alarm: remember, don't re-announce.
+        await this.setStoreValue('alarm_codes', tokens.code).catch(this.error);
+        return;
+      }
+      if (tokens.code === storedCodes) return;
     }
+    const fired = tokens ?? { code: '', description: String(healthStatus) };
+    await this.setStoreValue('alarm_codes', fired.code).catch(this.error);
+    await this.homey.flow.getDeviceTriggerCard('alarm_status_error').trigger(this, fired).catch(this.error);
   }
 
   // Recordings only change once an hour, so read them once per hour.
@@ -373,7 +411,7 @@ class HeatPumpDevice extends Homey.Device {
     let consumedToday: number;
     try {
       consumedToday = sumKwh((await readRecording('consumedEnergy', now.date)).slice(0, now.hour));
-      await this.updateCumulativeEnergy(now.date, consumedToday, readRecording);
+      if (!(await this.updateCumulativeEnergy(now.date, consumedToday, readRecording))) return false;
     } catch (err) {
       this.log('Failed to update energy totals:', (err as Error).message);
       return false;
@@ -390,35 +428,63 @@ class HeatPumpDevice extends Homey.Device {
     return true;
   }
 
+  /** Reads the meter state, migrating the two separate keys used up to 1.2.0. */
+  energyState(today: string): EnergyState {
+    const stored: unknown = this.getStoreValue('energy');
+    if (stored && typeof stored === 'object') return stored as EnergyState;
+    const lastDate: unknown = this.getStoreValue('energy_last_date');
+    return {
+      base: Number(this.getStoreValue('energy_base_kwh')) || 0,
+      lastDate: typeof lastDate === 'string' ? lastDate : today,
+    };
+  }
+
   /**
    * meter_power must only grow, so completed days are folded into a stored
-   * base one at a time. After downtime every missed day is caught up, and a
-   * failure part-way resumes from the first day not yet folded.
+   * base one at a time. After downtime every missed day is caught up; a day
+   * whose recording cannot be read is retried a few times, then skipped so it
+   * cannot block the meter. Returns false while a day is still being retried.
    */
-  async updateCumulativeEnergy(today: string, consumedToday: number, readRecording: RecordingReader) {
-    const lastDate: string | undefined = this.getStoreValue('energy_last_date');
-    let base: number = this.getStoreValue('energy_base_kwh') || 0;
+  async updateCumulativeEnergy(today: string, consumedToday: number, readRecording: RecordingReader): Promise<boolean> {
+    const state = this.energyState(today);
+    let complete = true;
 
-    if (!lastDate) {
-      await this.setStoreValue('energy_last_date', today);
-    } else {
-      const days = daysToFold(lastDate, today);
-      if (days.length > 0 && days[0] !== lastDate) {
-        this.log(`Energy history before ${days[0]} is no longer available; skipping from ${lastDate}`);
+    const days = daysToFold(state.lastDate, today);
+    if (days.length > 0 && days[0] !== state.lastDate) {
+      this.log(`Energy history before ${days[0]} is no longer available; skipping from ${state.lastDate}`);
+    }
+    for (const day of days) {
+      let dayTotal: number;
+      try {
+        dayTotal = sumKwh(await readRecording('consumedEnergy', day));
+      } catch (err) {
+        const failures = (this.foldFailures.get(day) ?? 0) + 1;
+        this.foldFailures.set(day, failures);
+        if (failures < FOLD_ATTEMPTS_PER_DAY) {
+          this.log(`Could not read energy for ${day} (attempt ${failures}):`, (err as Error).message);
+          complete = false;
+          break;
+        }
+        this.error(`Skipping energy for ${day} after ${failures} failed reads`);
+        dayTotal = 0;
       }
-      for (const day of days) {
-        const dayTotal = sumKwh(await readRecording('consumedEnergy', day));
-        base += dayTotal;
-        await this.setStoreValue('energy_base_kwh', base);
-        await this.setStoreValue('energy_last_date', addDays(day, 1));
-        this.log(`Energy rollover: added ${dayTotal.toFixed(3)} kWh for ${day}, base now ${base.toFixed(3)} kWh`);
-      }
+      this.foldFailures.delete(day);
+      state.base += dayTotal;
+      state.lastDate = addDays(day, 1);
+      await this.setStoreValue('energy', state);
+      this.log(`Energy rollover: added ${dayTotal.toFixed(3)} kWh for ${day}, base now ${state.base.toFixed(3)} kWh`);
+    }
+    if (this.getStoreValue('energy') === null || this.getStoreValue('energy') === undefined) {
+      await this.setStoreValue('energy', state);
     }
 
     // Homey Energy treats meter_power as a cumulative meter; never let it go down.
+    // While a past day is still being retried, today's total is held back so
+    // the meter does not run ahead of the days it has folded.
     const current = this.getCapabilityValue('meter_power');
-    const total = round2(base + consumedToday);
+    const total = round2(state.base + (complete && state.lastDate === today ? consumedToday : 0));
     await this.updateValue('meter_power', typeof current === 'number' ? Math.max(current, total) : total);
+    return complete;
   }
 
   /** Only calls setCapabilityValue on change, to avoid needless Homey events. */

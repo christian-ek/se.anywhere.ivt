@@ -42,7 +42,7 @@ The IVT gateway (iCom NSC) speaks HTTP-over-XMPP. The `bosch-xmpp` submodule han
 - **PUT** `client.put(endpoint, { value: ... })` → `{ status: 'ok' }` on 2xx; 403 means the endpoint is locked for remote writes (seen on `temperatureLevels/eco`)
 - Each request gets 2 attempts with a 10 s timeout; requests are serialized
 - The gateway silently clamps out-of-range writes to the endpoint's min/max, so validate before writing
-- Only one XMPP session per serial works; a second session steals the replies. If the gateway stops answering entirely (login works, no replies), rebooting the heat pump fixes it
+- Only one XMPP session per serial works; a second session steals the replies and can hang the gateway until the heat pump is power cycled. Never run a test script against a gateway while Homey is connected to it. If the gateway stops answering entirely (login works, no replies), rebooting the heat pump fixes it
 - All communication is authenticated via serial number + access key + password (SCRAM-SHA-1 SASL)
 - `isWriting` (a counter of in-flight writes) keeps read polls from colliding with writes
 - Temperature endpoints report `-3276.8` (sensor open) / `3276.7` (shorted) when no sensor is connected; `parseValue()` turns these into `null`

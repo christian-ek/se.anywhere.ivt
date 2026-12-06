@@ -9,15 +9,15 @@ const asText = (value: unknown): string => (typeof value === 'string' ? value : 
 
 /**
  * Cleans up what people type or paste from the sticker on the heat pump.
- * Serial and access key never contain whitespace; the password is kept as-is
- * apart from surrounding whitespace. Hyphens in the access key are stripped
- * by bosch-xmpp itself.
+ * Serial and access key never contain whitespace. The password is kept
+ * exactly as entered: it is user-chosen, and existing devices store it raw.
+ * Hyphens in the access key are stripped by bosch-xmpp itself.
  */
 export function normalizeCredentials(input: Partial<Record<keyof Credentials, unknown>>): Credentials {
   return {
     serial: asText(input.serial).replace(/\s+/g, ''),
     key: asText(input.key).replace(/\s+/g, ''),
-    password: asText(input.password).trim(),
+    password: asText(input.password),
   };
 }
 

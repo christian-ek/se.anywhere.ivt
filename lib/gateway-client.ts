@@ -16,8 +16,9 @@ const ATTEMPTS_PER_REQUEST = 2;
 // --- Shapes of the untyped libraries -------------------------------------
 
 interface HttpResponse {
-  statusCode: string;
-  statusMessage: string;
+  // Missing when the body has no HTTP status line.
+  statusCode?: string;
+  statusMessage?: string;
   body: string;
   headers: Record<string, string>;
   data?: GatewayValue;
@@ -86,8 +87,13 @@ export interface GatewayClient {
 
 /** A non-2xx HTTP reply from the gateway. */
 export class GatewayHttpError extends Error {
-  constructor(public readonly statusCode: string, public readonly statusMessage: string) {
-    super(`HTTP_${statusMessage.toUpperCase().replace(/\s+/g, '_')}`);
+  public readonly statusCode: string;
+  public readonly statusMessage: string;
+
+  constructor(statusCode: string | undefined, statusMessage: string | undefined) {
+    super(statusMessage ? `HTTP_${statusMessage.toUpperCase().replace(/\s+/g, '_')}` : 'INVALID_RESPONSE');
+    this.statusCode = statusCode ?? '';
+    this.statusMessage = statusMessage ?? '';
     this.name = 'GatewayHttpError';
   }
 }
@@ -141,8 +147,9 @@ function sendAndWait(
       }
       let response: HttpResponse;
       try {
-        const body = stanza.root().getChild('body')?.getText() ?? '';
-        response = HTTPParser.parseResponse(body.replace(/\n/g, '\r\n'));
+        const body = stanza.root().getChild('body');
+        if (!body) throw new Error('No body');
+        response = HTTPParser.parseResponse(body.getText().replace(/\n/g, '\r\n'));
       } catch {
         cleanup();
         reject(new Error('RESPONSE_PARSE_ERROR'));

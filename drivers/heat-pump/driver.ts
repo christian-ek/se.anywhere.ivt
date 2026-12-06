@@ -45,7 +45,8 @@ class HeatPumpDriver extends Homey.Driver {
 
       // Check before logging in: the gateway allows one session per serial,
       // so logging in again would cut off the device that already exists.
-      const exists = this.getDevices().some((device) => device.getData().id === credentials.serial);
+      const exists = this.getDevices()
+        .some((device) => String(device.getData().id).replace(/\s+/g, '') === credentials.serial);
       if (exists) throw new Error(this.homey.__('errors.already_added'));
 
       await this.verify(credentials);

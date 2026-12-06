@@ -57,9 +57,9 @@ describe('alarmTokens', () => {
 });
 
 describe('credentials', () => {
-  it('strips whitespace from serial and key and trims the password', () => {
+  it('strips whitespace from serial and key and keeps the password as entered', () => {
     assert.deepEqual(normalizeCredentials({ serial: ' 0803 60364 ', key: 'abcd-efgh ', password: ' pass word ' }), {
-      serial: '080360364', key: 'abcd-efgh', password: 'pass word',
+      serial: '080360364', key: 'abcd-efgh', password: ' pass word ',
     });
   });
 

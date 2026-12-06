@@ -25,4 +25,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Validate Homey app
-        run: npx --yes homey app validate --level publish
+        run: npx --yes homey@4.4.0 app validate --level publish
+      - name: Check that app.json is up to date
+        run: git diff --exit-code app.json
