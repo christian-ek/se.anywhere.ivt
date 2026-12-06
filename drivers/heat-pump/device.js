@@ -5,10 +5,8 @@ const { createGatewayClient } = require('../../lib/gateway-client');
 const Capabilities = require('../../lib/capabilities');
 const ErrorCodes = require('../../lib/errorcodes');
 
-const HOTWATER_LEVEL_LIMITS = {
-  low: { min: 40, max: 52 },
-  high: { min: 40, max: 52 },
-};
+// Eco is left out: the gateway answers 403 to remote writes of its level.
+const HOTWATER_LEVELS = ['low', 'high'];
 
 const ENERGY_ENDPOINT = '/recordings/heatSources/total/energyMonitoring';
 const LAST_HOUR_SOURCES = {
@@ -180,13 +178,17 @@ class HeatPumpDevice extends Device {
     }, 2000);
   }
 
+  // The allowed range differs per model and level (e.g. low 30–46, high 30–48),
+  // so ask the gateway instead of hard-coding it.
   async setHotWaterTemperature(level, temperature) {
-    const limits = HOTWATER_LEVEL_LIMITS[level];
-    if (!limits) throw new Error(`Unknown hot water mode: ${level}`);
-    if (temperature < limits.min || temperature > limits.max) {
-      throw new Error(`The ${level} hot water mode accepts ${limits.min}–${limits.max} °C`);
+    if (!HOTWATER_LEVELS.includes(level)) throw new Error(`Unknown hot water mode: ${level}`);
+    if (!this.client) throw new Error('Not connected to the heat pump');
+    const endpoint = `/dhwCircuits/dhw1/temperatureLevels/${level}`;
+    const { minValue, maxValue } = await this.client.get(endpoint);
+    if (temperature < minValue || temperature > maxValue) {
+      throw new Error(`The ${level} hot water mode accepts ${minValue}–${maxValue} °C`);
     }
-    await this.write(`/dhwCircuits/dhw1/temperatureLevels/${level}`, temperature);
+    await this.write(endpoint, temperature);
   }
 
   // --- DATA FETCHING ---
@@ -297,7 +299,11 @@ class HeatPumpDevice extends Device {
     try {
       const consumedToday = sumKwh((await readRecording('consumedEnergy', now.date)).slice(0, now.hour));
       const producedToday = sumKwh((await readRecording('outputProduced', now.date)).slice(0, now.hour));
-      const cop = consumedToday >= COP_MIN_CONSUMED_KWH ? round2(producedToday / consumedToday) : null;
+      // Some models record outputProduced but leave it at 0; that means
+      // "not measured", not a COP of 0.
+      const cop = consumedToday >= COP_MIN_CONSUMED_KWH && producedToday > 0
+        ? round2(producedToday / consumedToday)
+        : null;
       await this.updateValue('cop', cop);
     } catch (err) {
       this.log('Failed to fetch cop:', err.message);

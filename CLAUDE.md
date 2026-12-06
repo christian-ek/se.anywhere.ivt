@@ -50,8 +50,8 @@ Full reference in [`docs/rawscan.txt`](docs/rawscan.txt). Key endpoints:
 | `charge` | stringValue | yes | `start` / `stop` — triggers boost |
 | `chargeDuration` | floatValue | yes | 60–2880 min |
 | `singleChargeSetpoint` | floatValue | yes | 50–70 °C |
-| `temperatureLevels/low` | floatValue | yes | 40–52 °C |
-| `temperatureLevels/high` | floatValue | yes | 40–52 °C |
+| `temperatureLevels/low` | floatValue | yes | range from the endpoint's `minValue`/`maxValue` (seen 30–46 °C) |
+| `temperatureLevels/high` | floatValue | yes | range from the endpoint's `minValue`/`maxValue` (seen 30–48 °C) |
 | `temperatureLevels/eco` | floatValue | yes | 30–46 °C |
 | `status` | stringValue | no | `ACTIVE` / `INACTIVE` |
 | `holidayMode/activated` | stringValue | no | `""`, `hm1`–`hm5` |
@@ -92,7 +92,7 @@ Appended with date string `YYYY-MM-DD`. Returns hourly `recording` array.
 - `consumedEnergy` → `meter_power.last_hour_total`
 - `eheater` → `meter_power.last_hour_eheater`
 - `compressor` → `meter_power.last_hour_compressor`
-- `outputProduced` → heat produced; `cop` = today's produced ÷ consumed (completed hours)
+- `outputProduced` → heat produced; `cop` = today's produced ÷ consumed (completed hours). Some units record it as all zeros; `cop` is then left empty
 
 Energy value per slot: `recording[hour].y / recording[hour].c` (skip slots with `c == 0`). Slots are indexed by **local** hour and the date is the local date; Homey apps run in UTC, so use `device.localTime()`. The last full hour is `now - 1h` (previous day's slot 23 just after midnight). Recordings are read once per hour, 5 minutes after the hour.
 
@@ -134,7 +134,7 @@ Energy value per slot: `recording[hour].y / recording[hour].c` (skip slots with 
 - **Condition** `compressor_is_running` — reads the cached `compressor_active` value
 - **Action** `set_hotwater_mode` — sets eco/low/high via the `ivt_hotwater_mode` capability listener
 - **Action** `extra_hot_water` — starts a DHW charge via the `hotwater_boost` capability listener
-- **Action** `set_hotwater_temperature` — writes `/dhwCircuits/dhw1/temperatureLevels/{low,high}` (40–52 °C). `eco` is listed as writable in rawscan but the gateway answers 403 to remote writes, so it is not offered.
+- **Action** `set_hotwater_temperature` — writes `/dhwCircuits/dhw1/temperatureLevels/{low,high}`; the allowed range is read from the endpoint before writing. `eco` is listed as writable in rawscan but the gateway answers 403 to remote writes, so it is not offered.
 
 Device action cards live in `drivers/heat-pump/driver.flow.compose.json` (Compose adds the `device` arg automatically — don't declare it) and their run listeners are registered in `driver.js` `onInit()`.
 

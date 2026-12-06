@@ -87,8 +87,8 @@
         "sv": "Ställ in varmvattentemperatur för läge [[level]] till [[temperature]] °C"
       },
       "hint": {
-        "en": "Changes the target temperature of the Low or High hot water mode (40–52 °C). The Eco temperature cannot be changed remotely.",
-        "sv": "Ändrar måltemperaturen för varmvattenläget Låg eller Hög (40–52 °C). Eco-temperaturen kan inte ändras på distans."
+        "en": "Changes the target temperature of the Low or High hot water mode. The allowed range depends on the heat pump (often 30–46 °C for Low and 30–48 °C for High). The Eco temperature cannot be changed remotely.",
+        "sv": "Ändrar måltemperaturen för varmvattenläget Låg eller Hög. Tillåtet intervall beror på värmepumpen (ofta 30–46 °C för Låg och 30–48 °C för Hög). Eco-temperaturen kan inte ändras på distans."
       },
       "args": [
         {
@@ -114,8 +114,8 @@
             "en": "e.g. 45",
             "sv": "t.ex. 45"
           },
-          "min": 40,
-          "max": 52,
+          "min": 30,
+          "max": 60,
           "step": 1
         }
       ]
