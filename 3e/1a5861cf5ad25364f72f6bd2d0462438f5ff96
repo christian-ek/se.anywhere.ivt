@@ -1,0 +1,25 @@
+CLAUDE.md
+  s_005bf12eadee51::t_cc97051496c8bb 53-54,95,137
+app.json
+  s_005bf12eadee51::t_16c8aaa4437585 267-268,311-312
+drivers/heat-pump/device.js
+  s_005bf12eadee51::t_528b9a4535e7b7 8-9,181-182,184-189,191,302-306
+drivers/heat-pump/driver.flow.compose.json
+  s_005bf12eadee51::t_20bda007745b3e 90-91,117-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3e1a5861cf5ad25364f72f6bd2d0462438f5ff96",
+  "prompts": {},
+  "sessions": {
+    "s_005bf12eadee51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f182c64-abd7-436e-9164-2d6f927ee16b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
