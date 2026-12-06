@@ -1,3 +1,31 @@
 {
-  "extends": "athom"
+  "extends": "athom",
+  "overrides": [
+    {
+      "files": ["*.ts"],
+      "extends": ["plugin:@typescript-eslint/recommended"],
+      "parserOptions": {
+        "sourceType": "module",
+        "project": "./tsconfig.test.json"
+      },
+      "rules": {
+        "node/no-unsupported-features/es-syntax": "off",
+        "node/no-missing-import": "off",
+        "node/no-unpublished-import": "off",
+        "import/no-unresolved": "off",
+        "import/extensions": "off",
+        "import/prefer-default-export": "off",
+        "no-undef": "off",
+        "no-unused-vars": "off",
+        "@typescript-eslint/no-unused-vars": ["error", { "args": "none", "ignoreRestSiblings": true }],
+        "no-use-before-define": "off",
+        "@typescript-eslint/no-use-before-define": ["error", { "functions": false }],
+        "no-shadow": "off",
+        "@typescript-eslint/no-shadow": "error",
+        "lines-between-class-members": "off",
+        "no-useless-constructor": "off",
+        "max-classes-per-file": "off"
+      }
+    }
+  ]
 }

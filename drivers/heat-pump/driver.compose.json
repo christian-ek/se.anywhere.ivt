@@ -1,5 +1,8 @@
 {
-  "name": { "en": "Heat pump" },
+  "name": {
+    "en": "Heat pump",
+    "sv": "Värmepump"
+  },
   "class": "heatpump",
   "statusIndicator": "measure_temperature",
   "capabilities": [
@@ -26,40 +29,150 @@
   },
   "capabilitiesOptions": {
     "measure_temperature": {
-      "title": { "en": "Room Temperature", "sv": "Rumstemperatur" },
+      "title": {
+        "en": "Room temperature",
+        "sv": "Rumstemperatur"
+      },
       "zones": [
-        { "from": 0, "to": 10, "color": "#0000FF" },
-        { "from": 10, "to": 15, "color": "#00BFFF" },
-        { "from": 15, "to": 18, "color": "#00FF00" },
-        { "from": 18, "to": 21, "color": "#FFFF00" },
-        { "from": 21, "to": 25, "color": "#FFA500" },
-        { "from": 25, "to": 35, "color": "#FF0000" }
+        {
+          "from": 0,
+          "to": 10,
+          "color": "#0000FF"
+        },
+        {
+          "from": 10,
+          "to": 15,
+          "color": "#00BFFF"
+        },
+        {
+          "from": 15,
+          "to": 18,
+          "color": "#00FF00"
+        },
+        {
+          "from": 18,
+          "to": 21,
+          "color": "#FFFF00"
+        },
+        {
+          "from": 21,
+          "to": 25,
+          "color": "#FFA500"
+        },
+        {
+          "from": 25,
+          "to": 35,
+          "color": "#FF0000"
+        }
       ]
     },
     "target_temperature": {
-      "title": { "en": "Target Temperature", "sv": "Måltemperatur" },
-      "min": 10, "max": 30, "step": 0.5
+      "title": {
+        "en": "Target temperature",
+        "sv": "Måltemperatur"
+      },
+      "min": 10,
+      "max": 30,
+      "step": 0.5
     },
-    "measure_temperature.supply": { "title": { "en": "Supply temperature", "sv": "Framledningstemperatur" } },
-    "measure_temperature.return": { "title": { "en": "Return temperature", "sv": "Returtemperatur" } },
-    "measure_temperature.outdoor": { "title": { "en": "Outdoor temperature", "sv": "Utomhustemperatur" } },
-    "measure_temperature.water": { "title": { "en": "Hotwater", "sv": "Varmvatten" } },
-    "ivt_hotwater_mode": { "title": { "en": "Hotwater Mode", "sv": "Varmvattenläge" } },
-    "hotwater_boost": { "title": { "en": "Extra Hot Water", "sv": "Extra Varmvatten" } },
-    "meter_power.last_hour_eheater": { "title": { "en": "Last hour (eheater)", "sv": "Senaste timmen (elpatron)" } },
-    "meter_power.last_hour_total": { "title": { "en": "Last hour (total)", "sv": "Senaste timmen (totalt)" } },
-    "meter_power.last_hour_compressor": { "title": { "en": "Last hour (compressor)", "sv": "Senaste timmen (kompressor)" } },
-    "compressor_active": { "title": { "en": "Compressor Active", "sv": "Kompressor aktiv" } },
-    "pump_modulation": { "title": { "en": "Pump Modulation", "sv": "Pumputnyttjande" } },
-    "measure_temperature.water_setpoint": { "title": { "en": "Hotwater Setpoint", "sv": "Varmvattenbörvärde" } },
-    "meter_power": { "title": { "en": "Total energy consumed", "sv": "Total energiförbrukning" } }
+    "measure_temperature.supply": {
+      "title": {
+        "en": "Supply temperature",
+        "sv": "Framledningstemperatur"
+      }
+    },
+    "measure_temperature.return": {
+      "title": {
+        "en": "Return temperature",
+        "sv": "Returtemperatur"
+      }
+    },
+    "measure_temperature.outdoor": {
+      "title": {
+        "en": "Outdoor temperature",
+        "sv": "Utomhustemperatur"
+      }
+    },
+    "measure_temperature.water": {
+      "title": {
+        "en": "Hot water",
+        "sv": "Varmvatten"
+      }
+    },
+    "ivt_hotwater_mode": {
+      "title": {
+        "en": "Hot water mode",
+        "sv": "Varmvattenläge"
+      }
+    },
+    "hotwater_boost": {
+      "title": {
+        "en": "Extra hot water",
+        "sv": "Extra varmvatten"
+      }
+    },
+    "meter_power.last_hour_eheater": {
+      "title": {
+        "en": "Last hour (electric heater)",
+        "sv": "Senaste timmen (elpatron)"
+      }
+    },
+    "meter_power.last_hour_total": {
+      "title": {
+        "en": "Last hour (total)",
+        "sv": "Senaste timmen (totalt)"
+      }
+    },
+    "meter_power.last_hour_compressor": {
+      "title": {
+        "en": "Last hour (compressor)",
+        "sv": "Senaste timmen (kompressor)"
+      }
+    },
+    "compressor_active": {
+      "title": {
+        "en": "Compressor active",
+        "sv": "Kompressor aktiv"
+      }
+    },
+    "pump_modulation": {
+      "title": {
+        "en": "Pump modulation",
+        "sv": "Pumpmodulering"
+      }
+    },
+    "measure_temperature.water_setpoint": {
+      "title": {
+        "en": "Hot water setpoint",
+        "sv": "Varmvattenbörvärde"
+      }
+    },
+    "meter_power": {
+      "title": {
+        "en": "Total energy consumed",
+        "sv": "Total energiförbrukning"
+      }
+    }
   },
-  "platforms": ["local"],
-  "connectivity": ["lan"],
+  "platforms": [
+    "local"
+  ],
+  "connectivity": [
+    "lan"
+  ],
   "images": {
     "small": "{{driverAssetsPath}}/images/small.png",
     "large": "{{driverAssetsPath}}/images/large.png",
     "xlarge": "{{driverAssetsPath}}/images/xlarge.png"
   },
-  "pair": [{ "id": "pair" }]
+  "pair": [
+    {
+      "id": "pair"
+    }
+  ],
+  "repair": [
+    {
+      "id": "repair"
+    }
+  ]
 }

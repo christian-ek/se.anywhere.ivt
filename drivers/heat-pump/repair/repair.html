@@ -1,0 +1,69 @@
+<header class="homey-header">
+  <h1 class="homey-title" data-i18n="repair.title"></h1>
+  <p class="homey-subtitle" data-i18n="repair.subtitle"></p>
+</header>
+
+<form id="repair-form" class="homey-form" novalidate>
+  <fieldset class="homey-form-fieldset">
+    <div class="homey-form-group">
+      <label class="homey-form-label" for="serial" data-i18n="pair.serial"></label>
+      <input class="homey-form-input" id="serial" type="text" readonly />
+    </div>
+    <div class="homey-form-group">
+      <label class="homey-form-label" for="key" data-i18n="pair.key"></label>
+      <input class="homey-form-input" id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+    </div>
+    <div class="homey-form-group">
+      <label class="homey-form-label" for="password" data-i18n="pair.password"></label>
+      <input class="homey-form-input" id="password" type="password" autocomplete="off" required />
+    </div>
+  </fieldset>
+
+  <p id="error" class="ivt-error" role="alert" hidden></p>
+  <button id="save" type="submit" class="homey-button-primary-full" data-i18n="repair.save" disabled></button>
+</form>
+
+<style>
+  .ivt-error {
+    color: var(--homey-color-red-500, #d0021b);
+    margin: 0 0 var(--homey-su-2, 16px);
+  }
+</style>
+
+<script type="application/javascript">
+  (function () {
+    var form = document.getElementById('repair-form');
+    var button = document.getElementById('save');
+    var errorEl = document.getElementById('error');
+    var key = document.getElementById('key');
+    var password = document.getElementById('password');
+
+    function updateButton() {
+      button.disabled = key.value.trim() === '' || password.value.trim() === '';
+    }
+
+    key.addEventListener('input', updateButton);
+    password.addEventListener('input', updateButton);
+
+    Homey.emit('get_serial')
+      .then(function (serial) { document.getElementById('serial').value = serial || ''; })
+      .catch(function () {});
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (button.disabled) return;
+      errorEl.hidden = true;
+      button.classList.add('is-loading');
+      button.disabled = true;
+
+      Homey.emit('update_credentials', { key: key.value, password: password.value })
+        .then(function () { Homey.done(); })
+        .catch(function (err) {
+          errorEl.textContent = err && err.message ? err.message : String(err);
+          errorEl.hidden = false;
+          button.classList.remove('is-loading');
+          updateButton();
+        });
+    });
+  })();
+</script>

@@ -1,11 +1,31 @@
 {
-    "settings": {
-      "title": "IVT Värmepump information",
-      "subtitle": "Denna informationen hittar du på ett klistermärke i värmepumpen.",
-      "serial": "Serienummer ('login name' på vissa enheter)",
-      "key": "Accessnyckel ('password' på vissa enheter)",
-      "password": "Lösenord (lösnordet du valde till värmepumpen när du konfigurerade IVT Anywhere)",
-      "interval": "Pollningsintervall, sekunder",
-      "connect": "Anslut"
-    }
+  "device": {
+    "default_name": "IVT värmepump"
+  },
+  "pair": {
+    "title": "IVT värmepump",
+    "subtitle": "Uppgifterna finns på ett klistermärke inuti värmepumpen.",
+    "serial": "Serienummer ('login name' på vissa enheter)",
+    "key": "Accessnyckel ('password' på vissa enheter)",
+    "password": "Lösenord (det du valde när du konfigurerade IVT Anywhere)",
+    "interval": "Pollningsintervall, sekunder",
+    "connect": "Anslut"
+  },
+  "repair": {
+    "title": "Uppdatera inloggningsuppgifter",
+    "subtitle": "Ange en ny accessnyckel eller ett nytt lösenord. Enheten, dess flöden och historik behålls.",
+    "save": "Spara och anslut igen"
+  },
+  "errors": {
+    "missing_credentials": "Fyll i serienummer, accessnyckel och lösenord.",
+    "already_added": "Den här värmepumpen är redan tillagd. Använd Reparera på enheten för att ändra inloggningsuppgifterna.",
+    "wrong_password": "Fel lösenord. Använd lösenordet du valde när du konfigurerade IVT Anywhere.",
+    "wrong_serial_or_key": "Fel serienummer eller accessnyckel. Kontrollera klistermärket på värmepumpen.",
+    "no_answer": "Värmepumpen svarade inte. Kontrollera att den är uppkopplad i IVT Anywhere-appen.",
+    "unknown": "Kunde inte ansluta till värmepumpen. Försök igen om en stund.",
+    "not_responding": "Värmepumpen svarar inte",
+    "not_connected": "Inte ansluten till värmepumpen",
+    "write_forbidden": "Värmepumpen tillåter inte att den här inställningen ändras på distans",
+    "temperature_out_of_range": "Det här läget tillåter __min__–__max__ °C"
   }
+}
