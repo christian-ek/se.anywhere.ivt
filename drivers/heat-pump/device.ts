@@ -35,6 +35,19 @@ const ROOM_TEMPERATURE = 'measure_temperature';
 /** Consecutive sensor-fault readings before the room temperature is removed. */
 const ROOM_SENSOR_FAULTS_BEFORE_REMOVAL = 3;
 
+/**
+ * Setpoints and modes change rarely and Homey's own writes update them right
+ * away, so read them at most this often. Keeps load off the gateway.
+ */
+const SLOW_READ_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
+ * Timed-out reads in a row, with nothing answered yet this poll, before the
+ * rest of the poll is skipped. Each read already waits 2 x 10 s, so a silent
+ * gateway is detected in about a minute instead of after every endpoint.
+ */
+const TIMEOUTS_BEFORE_ABORT = 3;
+
 /** Failed reads of one past day's recording before that day is skipped. */
 const FOLD_ATTEMPTS_PER_DAY = 3;
 
@@ -71,6 +84,8 @@ class HeatPumpDevice extends Homey.Device {
   /** Failed connects / silent sessions in a row, for reconnect backoff. */
   declare private connectFailures: number;
   declare private nextConnectAt: number;
+  /** When the rarely-changing values are next due to be read. */
+  declare private slowReadDueAt: number;
 
   override async onInit() {
     this.client = null;
@@ -84,6 +99,7 @@ class HeatPumpDevice extends Homey.Device {
     this.foldFailures = new Map();
     this.connectFailures = 0;
     this.nextConnectAt = 0;
+    this.slowReadDueAt = 0;
 
     for (const capability of MIGRATED_CAPABILITIES) {
       if (!this.hasCapability(capability)) {
@@ -148,8 +164,9 @@ class HeatPumpDevice extends Homey.Device {
       return false;
     }
     this.client = client;
+    // Logging in only reaches Bosch's server; the device is marked available
+    // once the heat pump itself answers a read (see poll).
     this.log('Connected to heat pump');
-    await this.setAvailable().catch(this.error);
     return true;
   }
 
@@ -210,6 +227,7 @@ class HeatPumpDevice extends Homey.Device {
       if (!this.client) {
         if (Date.now() < this.nextConnectAt) return;
         if (!(await this.connect())) return;
+        this.slowReadDueAt = 0;
       }
       const { generation } = this;
       const { attempted, succeeded } = await this.readAll();
@@ -284,21 +302,28 @@ class HeatPumpDevice extends Homey.Device {
   /** Reads every value once. Returns how many reads were attempted and how many got a reply. */
   async readAll(): Promise<PollStats> {
     const stats: PollStats = { attempted: 0, succeeded: 0 };
+    const readSlow = Date.now() >= this.slowReadDueAt;
+    let timeoutsInARow = 0;
+    const silent = () => stats.succeeded === 0 && timeoutsInARow >= TIMEOUTS_BEFORE_ABORT;
+
     const read = async (name: string, endpoint: string, apply: (reply: GatewayValue) => Promise<void>) => {
-      if (this.isWriting || !this.client) return;
+      if (this.isWriting || !this.client || silent()) return;
       stats.attempted++;
       let reply: GatewayValue;
       try {
         reply = await this.client.get(endpoint);
       } catch (err) {
+        if ((err as Error).message === 'REQUEST_TIMEOUT') timeoutsInARow++;
         this.log(`Failed to fetch ${name}:`, (err as Error).message);
         return;
       }
+      timeoutsInARow = 0;
       stats.succeeded++;
       await apply(reply).catch((err) => this.error(`Failed to update ${name}:`, err));
     };
 
-    for (const { name, endpoint } of Capabilities) {
+    for (const { name, endpoint, slow } of Capabilities) {
+      if (slow && !readSlow) continue;
       await read(name, endpoint, (reply) => (name === ROOM_TEMPERATURE
         ? this.updateRoomTemperature(reply.value)
         : this.updateValue(name, parseValue(reply.value))));
@@ -306,19 +331,23 @@ class HeatPumpDevice extends Homey.Device {
 
     await read('alarm_status', '/system/healthStatus', (reply) => this.updateAlarm(reply.value));
 
-    await read('ivt_hotwater_mode', '/dhwCircuits/dhw1/operationMode', async (reply) => {
-      if (typeof reply.value === 'string') await this.updateValue('ivt_hotwater_mode', reply.value.toLowerCase());
-    });
-
-    await read('target_temperature', '/heatingCircuits/hc1/temperatureRoomSetpoint', async (reply) => {
-      const value = parseValue(reply.value);
-      if (typeof value === 'number') await this.updateValue('target_temperature', value);
-    });
-
     await read('compressor_active', '/heatSources/flameStatus', async (reply) => {
       if (reply.value !== undefined) await this.updateValue('compressor_active', reply.value === 'on');
     });
 
+    if (readSlow) {
+      await read('ivt_hotwater_mode', '/dhwCircuits/dhw1/operationMode', async (reply) => {
+        if (typeof reply.value === 'string') await this.updateValue('ivt_hotwater_mode', reply.value.toLowerCase());
+      });
+
+      await read('target_temperature', '/heatingCircuits/hc1/temperatureRoomSetpoint', async (reply) => {
+        const value = parseValue(reply.value);
+        if (typeof value === 'number') await this.updateValue('target_temperature', value);
+      });
+    }
+
+    if (silent()) return stats;
+    if (readSlow && stats.succeeded > 0) this.slowReadDueAt = Date.now() + SLOW_READ_INTERVAL_MS;
     if (!this.isWriting && this.client) await this.updateEnergyIfDue();
     return stats;
   }

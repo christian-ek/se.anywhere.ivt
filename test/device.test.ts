@@ -211,6 +211,7 @@ describe('reconnect backoff', () => {
       energyHourKey: null,
       connectFailures: 0,
       nextConnectAt: 0,
+      slowReadDueAt: 0,
     });
     device.settings = {
       interval: 60, serial: '1', key: '2', password: '3',
@@ -244,5 +245,45 @@ describe('reconnect backoff', () => {
     await device.poll();
     assert.equal(device.connectFailures, 0);
     assert.equal(device.available, true);
+  });
+
+  it('stops a poll after a few timeouts instead of trying every endpoint', async () => {
+    let requests = 0;
+    device.client = {
+      get: async () => {
+        requests++; throw new Error('REQUEST_TIMEOUT');
+      },
+      end() {},
+    };
+    await device.poll();
+    assert.equal(requests, 3);
+    assert.equal(device.available, 'errors.not_responding');
+  });
+
+  it('does not mark the device available on login alone', async () => {
+    device.available = 'errors.not_responding';
+    device.client = null;
+    device.createClient = async () => silentClient();
+    await device.poll();
+    assert.equal(device.available, 'errors.not_responding');
+  });
+
+  it('reads setpoints only every few minutes', async () => {
+    const asked: string[] = [];
+    device.energyHourKey = 'skip';
+    device.updateEnergyIfDue = async () => {};
+    device.client = {
+      get: async (uri: string) => {
+        asked.push(uri); return { value: '20' };
+      },
+      end() {},
+    };
+    await device.poll();
+    assert.ok(asked.includes('/heatingCircuits/hc1/temperatureRoomSetpoint'));
+    asked.length = 0;
+    await device.poll();
+    assert.ok(!asked.includes('/heatingCircuits/hc1/temperatureRoomSetpoint'));
+    assert.ok(!asked.includes('/dhwCircuits/dhw1/currentSetpoint'));
+    assert.ok(asked.includes('/heatSources/actualSupplyTemperature'));
   });
 });

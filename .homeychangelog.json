@@ -30,7 +30,7 @@
     "en": "More reliable connection to the heat pump, energy values in local time, new COP sensor, hot water temperature and mode flow cards"
   },
   "1.3.0": {
-    "en": "Rewritten in TypeScript. Change login details with Repair instead of removing the device, clearer pairing errors, room temperature hidden on units without a room sensor, error flows fire when new error codes appear, the energy meter catches up after downtime",
-    "sv": "Omskriven i TypeScript. Ändra inloggningsuppgifter med Reparera i stället för att ta bort enheten, tydligare fel vid parkoppling, rumstemperatur döljs på pumpar utan rumsgivare, felflöden triggas när nya felkoder dyker upp, energimätaren tar igen missade dagar"
+    "en": "Rewritten in TypeScript. Change login details with Repair instead of removing the device, clearer pairing errors, room temperature hidden on units without a room sensor, error flows fire when new error codes appear, the energy meter catches up after downtime, and lighter polling that gives up quickly when the heat pump stops answering",
+    "sv": "Omskriven i TypeScript. Ändra inloggningsuppgifter med Reparera i stället för att ta bort enheten, tydligare fel vid parkoppling, rumstemperatur döljs på pumpar utan rumsgivare, felflöden triggas när nya felkoder dyker upp, energimätaren tar igen missade dagar, och lättare avläsning som ger upp snabbt när värmepumpen slutar svara"
   }
 }
