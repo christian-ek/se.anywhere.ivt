@@ -1,11 +1,31 @@
 {
-    "settings": {
-      "title": "IVT Heat pump information",
-      "subtitle": "This information can be found on a sticker inside your heat pump.",
-      "serial": "Serial number (on some devices called 'login name')",
-      "key": "Access key (on some devices called 'password', remove the hyphens '-')",
-      "password": "Password (the user-configured password)",
-      "interval": "Polling period, seconds",
-      "connect": "Connect"
-    }
+  "device": {
+    "default_name": "IVT heat pump"
+  },
+  "pair": {
+    "title": "IVT heat pump",
+    "subtitle": "You find these details on a sticker inside the heat pump.",
+    "serial": "Serial number (called 'login name' on some units)",
+    "key": "Access key (called 'password' on some units)",
+    "password": "Password (the one you chose when setting up IVT Anywhere)",
+    "interval": "Polling interval, seconds",
+    "connect": "Connect"
+  },
+  "repair": {
+    "title": "Update login details",
+    "subtitle": "Enter a new access key or password. The device, its flows and its history are kept.",
+    "save": "Save and reconnect"
+  },
+  "errors": {
+    "missing_credentials": "Fill in the serial number, access key and password.",
+    "already_added": "This heat pump has already been added. Use Repair on the device to change its login details.",
+    "wrong_password": "Wrong password. Use the password you chose when setting up IVT Anywhere.",
+    "wrong_serial_or_key": "Wrong serial number or access key. Check the sticker on the heat pump.",
+    "no_answer": "The heat pump did not answer. Check that it is online in the IVT Anywhere app.",
+    "unknown": "Could not connect to the heat pump. Try again in a moment.",
+    "not_responding": "The heat pump is not responding",
+    "not_connected": "Not connected to the heat pump",
+    "write_forbidden": "The heat pump does not allow this setting to be changed remotely",
+    "temperature_out_of_range": "This mode accepts __min__–__max__ °C"
   }
+}

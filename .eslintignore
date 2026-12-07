@@ -1,0 +1,4 @@
+node_modules/
+.homeybuild/
+lib/bosch-xmpp/
+*.js

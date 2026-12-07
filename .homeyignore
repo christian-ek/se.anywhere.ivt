@@ -20,3 +20,4 @@ app.ts
 *.env
 secrets.*
 test-*
+tsconfig.test.json

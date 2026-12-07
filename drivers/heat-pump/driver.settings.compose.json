@@ -11,11 +11,11 @@
         "type": "text",
         "label": {
           "en": "Serial number",
-          "sv": "Serial nummer"
+          "sv": "Serienummer"
         },
         "hint": {
-          "en": "The Serial number on your IVT Heat pump.",
-          "sv": "Serienummret på din IVT Värmepump."
+          "en": "The serial number of your IVT heat pump.",
+          "sv": "Serienumret på din IVT-värmepump."
         },
         "value": "-"
       },
@@ -24,11 +24,11 @@
         "type": "text",
         "label": {
           "en": "Access key",
-          "sv": "Access key"
+          "sv": "Accessnyckel"
         },
         "hint": {
-          "en": "Access key on your IVT Heat pump.",
-          "sv": "Access key på din IVT Värmepump."
+          "en": "The access key on your IVT heat pump.",
+          "sv": "Accessnyckeln på din IVT-värmepump."
         },
         "value": "-"
       },
@@ -40,8 +40,8 @@
           "sv": "Lösenord"
         },
         "hint": {
-          "en": "Password to IVT Anywhere.",
-          "sv": "Lösenord till IVT Anywhere."
+          "en": "Your IVT Anywhere password. To change the login details you can also use Repair on the device.",
+          "sv": "Ditt lösenord till IVT Anywhere. Du kan också ändra inloggningsuppgifterna via Reparera på enheten."
         },
         "value": "-"
       },
@@ -53,8 +53,8 @@
           "sv": "Intervall"
         },
         "hint": {
-          "en": "Polling interval for device.",
-          "sv": "Intervall för dataförfrågningar till enhet."
+          "en": "How often the heat pump is read.",
+          "sv": "Hur ofta värmepumpen läses av."
         },
         "value": 60,
         "min": 10,
@@ -63,7 +63,7 @@
           "en": "seconds",
           "sv": "sekunder"
         }
-      }      
+      }
     ]
   }
 ]

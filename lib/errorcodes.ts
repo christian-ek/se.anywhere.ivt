@@ -1,6 +1,19 @@
-'use strict';
+/* eslint-disable max-len */
+// IVT error codes as reported in the `ccd` field of `/notifications`.
 
-module.exports = {
+export interface ErrorCodeAlternative {
+  reason: string;
+  action: string;
+}
+
+export interface ErrorCode {
+  level: string;
+  title: string;
+  description?: string;
+  alternatives: ErrorCodeAlternative[];
+}
+
+const ErrorCodes: Record<string, ErrorCode | undefined> = {
   1001: {
     level: 'Customer',
     title: 'No communication betw. system controller and remote control',
@@ -1551,7 +1564,7 @@ module.exports = {
     title: 'JR0 Larm Rengör värmepumpen Z2',
     alternatives: [
       {
-        sreason: 'Upprepat PL1 larm i värmedrift.',
+        reason: 'Upprepat PL1 larm i värmedrift.',
         action: 'Rengör dropplåten i värmepump Z2.',
       },
     ],
@@ -2410,3 +2423,5 @@ module.exports = {
     ],
   },
 };
+
+export default ErrorCodes;

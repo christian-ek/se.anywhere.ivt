@@ -1,7 +1,17 @@
 {
-  "extends": "@tsconfig/node12/tsconfig.json",
+  "extends": "@tsconfig/node20/tsconfig.json",
   "compilerOptions": {
-    "allowJs": true,
-    "outDir": ".homeybuild/"
-  }
+    "module": "node16",
+    "moduleResolution": "node16",
+    "esModuleInterop": true,
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "sourceMap": false,
+    "outDir": ".homeybuild/",
+    "rootDir": ".",
+    "types": ["node", "homey"]
+  },
+  "include": ["app.ts", "drivers/**/*.ts", "lib/**/*.ts"],
+  "exclude": ["node_modules", ".homeybuild", "lib/bosch-xmpp"]
 }
