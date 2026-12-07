@@ -1,0 +1,25 @@
+.homeychangelog.json
+  s_005bf12eadee51::t_08b6717bc87724 33-34
+drivers/heat-pump/device.ts
+  s_005bf12eadee51::t_4ad4f4432d13a2 38-50,87-88,102,167-168,230,305-308,310,316,320,325-326,338-350
+lib/capabilities.ts
+  s_005bf12eadee51::t_ef7b97ee0fd770 5-6,17
+test/device.test.ts
+  s_005bf12eadee51::t_0fd2c056bc9473 214,249-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9beff8cf42fe2092b31732fd60a52c6a0fc239f8",
+  "prompts": {},
+  "sessions": {
+    "s_005bf12eadee51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f182c64-abd7-436e-9164-2d6f927ee16b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
