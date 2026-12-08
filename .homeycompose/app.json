@@ -1,6 +1,6 @@
 {
   "id": "se.anywhere.ivt",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "platforms": [
@@ -11,8 +11,8 @@
     "sv": "IVT Anywhere"
   },
   "description": {
-    "en": "Monitor and control your IVT heat pump",
-    "sv": "Övervaka och styr din IVT-värmepump"
+    "en": "Your IVT heat pump, part of your smart home",
+    "sv": "Din IVT-värmepump, en del av ditt smarta hem"
   },
   "category": [
     "climate"

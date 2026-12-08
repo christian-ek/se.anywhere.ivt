@@ -1528,7 +1528,7 @@ const ErrorCodes: Record<string, ErrorCode | undefined> = {
   5463: {
     level: 'Customer',
     title: 'Alarm Z1 Defrost failure. Clean outdoor unit',
-    description: 'Alarm if timer for defrost exceeds 800 seconds 3 times, or if a the need to defrost has occured 3 times within minimal time, in heating mode.',
+    description: 'Alarm if timer for defrost exceeds 800 seconds 3 times, or if the need to defrost has occurred 3 times within minimal time, in heating mode.',
     alternatives: [
       {
         reason: 'Evaporator clogged with ice.',
