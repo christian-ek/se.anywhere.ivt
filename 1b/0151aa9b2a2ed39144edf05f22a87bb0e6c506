@@ -1,0 +1,33 @@
+.homeycompose/app.json
+  s_b819df03b13eb1::t_403db0c8626240 3
+  s_b819df03b13eb1::t_4d3d140f045cf4 14-15
+package.json
+  s_b819df03b13eb1::t_403db0c8626240 3
+.homeychangelog.json
+  s_b819df03b13eb1::t_403db0c8626240 35-38
+app.json
+  s_b819df03b13eb1::t_4d3d140f045cf4 15-16,59
+  s_b819df03b13eb1::t_403db0c8626240 4
+.homeycompose/flow/triggers/alarm_status_error.json
+  s_b819df03b13eb1::t_4d3d140f045cf4 3
+lib/errorcodes.ts
+  s_b819df03b13eb1::t_4d3d140f045cf4 1531
+package-lock.json
+  s_b819df03b13eb1::t_b697abddb52edc 3,9,27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1b0151aa9b2a2ed39144edf05f22a87bb0e6c506",
+  "prompts": {},
+  "sessions": {
+    "s_b819df03b13eb1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95ed7b24-2329-484b-b56d-8143ae0fb85c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Christian Ek <hi@christianek.io>"
+    }
+  }
+}
