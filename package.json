@@ -1,6 +1,6 @@
 {
   "name": "se.anywhere.ivt",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "private": true,
   "description": "Homey app for IVT heat pumps via IVT Anywhere",
   "main": "app.js",
@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "prebuild": "node -e \"try { require.resolve('./lib/bosch-xmpp') } catch { console.error('lib/bosch-xmpp is missing: run git submodule update --init'); process.exit(1) }\"",
     "build": "tsc",
     "typecheck": "tsc -p tsconfig.test.json",
     "lint": "eslint --ext .ts .",
